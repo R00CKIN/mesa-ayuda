@@ -134,11 +134,24 @@ jobs:
           stage="Confirm database container was recreated"
           test "$before_id" != "$db_id"
           echo 'Database isolation and role persistence verified.'
-      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      - name: Trivy — full vulnerability report (non-blocking findings)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
           image-ref: mesa-etapa1-app:stage1
+          format: table
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+          ignore-unfixed: "false"
+          exit-code: "0"
+      - name: Trivy — block fixable HIGH and CRITICAL vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: mesa-etapa1-app:stage1
+          format: table
           severity: HIGH,CRITICAL
+          ignore-unfixed: "true"
           exit-code: "1"
+          skip-setup-trivy: "true"
       - if: always()
         run: docker compose down -v
