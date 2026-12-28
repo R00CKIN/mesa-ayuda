@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block content %}
+<h1>Administración de usuarios</h1>
+{% if recovery %}<section class="panel"><h2>Código de un solo uso para {{ target }}</h2><code id="recovery-code">{{ recovery }}</code><p>Válido durante 30 minutos. Entrega por un canal seguro tras verificar la identidad. No se volverá a mostrar.</p></section>{% endif %}
+<section class="panel"><h2>Crear cuenta</h2><form method="post" action="/admin/users">
+<input type="hidden" name="csrf" value="{{ csrf }}"><label>Nombre<input name="name" required maxlength="120"></label>
+<label>Correo<input name="email" type="email" required maxlength="254"></label><label>Departamento<select name="department_id">{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></label>
+<fieldset><legend>Roles</legend>{% for role in roles %}<label class="check"><input type="checkbox" name="roles" value="{{ role.name }}">{{ role.name }}</label>{% endfor %}</fieldset><button>Crear cuenta</button></form></section>
+<section class="panel"><h2>Cuentas</h2>{% for u in users %}<article><h3>{{ u.name }}</h3><p>{{ u.email }}</p>
+<form method="post" action="/admin/users/{{ u.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><fieldset><legend>Roles</legend>
+{% for role in roles %}<label class="check"><input type="checkbox" name="roles" value="{{ role.name }}" {% if role in u.roles %}checked{% endif %}>{{ role.name }}</label>{% endfor %}</fieldset>
+<label class="check"><input type="checkbox" name="active" value="true" {% if u.active %}checked{% endif %}>Activa</label><button>Guardar cambios</button></form>
+{% if u.active %}<form method="post" action="/admin/users/{{ u.id }}/recovery"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="secondary">Emitir código de recuperación</button></form>{% endif %}</article>{% endfor %}</section><a href="/">Volver</a>
+{% endblock %}

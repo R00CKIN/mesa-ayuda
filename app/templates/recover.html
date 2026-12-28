@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block content %}
+<section class="panel narrow"><h1>Activar o recuperar cuenta</h1><p>Solicita un código al administrador por un canal verificado. Si tu cuenta exige MFA, seguirá siendo necesario.</p>
+<form method="post" action="/recover"><input type="hidden" name="csrf" value="{{ csrf }}"><label>Código de un solo uso<input name="recovery" type="password" maxlength="43" required></label><label>Nueva contraseña (12–128 caracteres)<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label><button>Establecer contraseña</button></form><a href="/login">Volver al inicio de sesión</a></section>
+{% endblock %}

@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block content %}
+<h1>Auditoría de identidad</h1><p>Últimos 100 eventos. Fechas UTC.</p><div class="panel table"><table><thead><tr><th>Fecha</th><th>Acción</th><th>Actor</th><th>Objetivo</th><th>Resultado</th><th>Detalles</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.created_at }}</td><td>{{ r.action }}</td><td>{{ r.actor_id or 'Sistema / desconocido' }}</td><td>{{ r.entity_id or '—' }}</td><td>{{ r.result }}</td><td>{{ r.details | tojson }}</td></tr>{% endfor %}</tbody></table></div><a href="/">Volver</a>
+{% endblock %}
