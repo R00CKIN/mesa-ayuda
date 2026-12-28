@@ -20,7 +20,7 @@ def test_tls_generation(tmp_path):
         assert key.stat().st_mode & 0o777 == 0o600
 
 @pytest.mark.skipif(not os.getenv("RUN_BROWSER"), reason="Activar RUN_BROWSER=1 para Chromium real")
-def test_browser_login_logout(env, tmp_path):
+def test_browser_login_logout(env, tmp_path, capsys):
     _,_,_,_,app=env
     generate(tmp_path)
     with socket.socket() as sock:
@@ -43,7 +43,27 @@ def test_browser_login_logout(env, tmp_path):
             page.goto(f"https://127.0.0.1:{port}/login")
             page.get_by_label("Correo").fill("tecnico@example.com")
             page.get_by_label("Contraseña").fill(PASSWORD)
-            page.get_by_role("button",name="Ingresar").click()
+            with page.expect_response(
+                lambda response: response.request.method == "POST"
+                and response.url == f"https://127.0.0.1:{port}/login"
+            ) as login_response:
+                page.get_by_role("button",name="Ingresar").click()
+            response = login_response.value
+            page.wait_for_load_state("domcontentloaded")
+            visible = page.locator("body").inner_text()
+            # Never expose enrollment/recovery codes, even on unexpected redirects.
+            for selector in ("#enrollment-secret", "#recovery-code"):
+                if page.locator(selector).count():
+                    visible = visible.replace(page.locator(selector).inner_text(), "[REDACTADO]")
+            visible = visible.replace(PASSWORD, "[REDACTADO]")
+            diagnostic = (
+                f"Login HTTP={response.status}; Origin={response.request.header_value('origin')!r}; "
+                f"URL final={page.url}; texto visible={visible!r}"
+            )
+            with capsys.disabled():
+                print(diagnostic, flush=True)
+            assert response.status == 303, diagnostic
+            assert page.url == f"https://127.0.0.1:{port}/", diagnostic
             page.get_by_role("heading",name="Hola, tecnico").wait_for()
             assert not page.get_by_text("Administrar usuarios").is_visible()
             page.get_by_role("button",name="Cerrar sesión").click()
