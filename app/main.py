@@ -44,7 +44,9 @@ def create_app(settings=None, factory=None):
             response = JSONResponse({"detail": "Error interno"}, status_code=500)
         response.headers.update({
             "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
-            "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
+            # HTML form POSTs need their same-origin Origin for CSRF validation.
+            # Do not send referrer information to cross-origin destinations.
+            "X-Frame-Options": "DENY", "Referrer-Policy": "same-origin",
             "Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
             "Strict-Transport-Security": "max-age=86400",
             "X-Request-ID": request.state.correlation,

@@ -40,10 +40,13 @@ def test_roles_and_idor(env, role):
 
 def test_login_logout_cookies_csrf(env):
     _, factory, c, ids, _ = env
-    c.get("/login")
+    form = c.get("/login")
+    assert form.headers["Referrer-Policy"] == "same-origin"
     assert c.post("/login", data={"email":"tecnico@example.com","password":PASSWORD,"csrf":"wrong"}).status_code == 403
     assert c.post("/login", data={"email":"tecnico@example.com","password":PASSWORD,"csrf":csrf(c)}, headers={"Origin":"https://evil.example"}).status_code == 403
-    resp = post(c, "/login", email="tecnico@example.com", password=PASSWORD)
+    assert c.post("/login", data={"email":"tecnico@example.com","password":PASSWORD,"csrf":csrf(c)}, headers={"Origin":"null"}).status_code == 403
+    resp = c.post("/login", data={"email":"tecnico@example.com","password":PASSWORD,"csrf":csrf(c)}, headers={"Origin":"https://testserver"})
+    assert resp.status_code == 303
     cookies = resp.headers.get_list("set-cookie")
     assert all("Secure" in v and "HttpOnly" in v and "SameSite=strict" in v for v in cookies)
     raw = c.cookies[SESSION_COOKIE]

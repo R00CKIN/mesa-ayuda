@@ -63,6 +63,7 @@ def test_browser_login_logout(env, tmp_path, capsys):
             with capsys.disabled():
                 print(diagnostic, flush=True)
             assert response.status == 303, diagnostic
+            assert response.request.header_value("origin") == f"https://127.0.0.1:{port}", diagnostic
             assert page.url == f"https://127.0.0.1:{port}/", diagnostic
             page.get_by_role("heading",name="Hola, tecnico").wait_for()
             assert not page.get_by_text("Administrar usuarios").is_visible()
