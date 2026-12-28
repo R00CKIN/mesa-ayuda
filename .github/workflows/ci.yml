@@ -1,0 +1,58 @@
+name: Etapa 1
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: mesa_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mesa_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://postgres:ci-only@localhost:5432/mesa_test
+      RUN_BROWSER: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-test.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m pytest --cov=app --cov-report=term-missing --cov-fail-under=80
+      - run: python -m bandit -r app -ll -ii
+      - run: python -m pip_audit -r requirements.txt --no-deps
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate ephemeral secrets
+        run: |
+          python - <<'PY'
+          import secrets
+          from pathlib import Path
+          Path(".env").write_text("".join(k+"="+secrets.token_urlsafe(32)+("\n" if k!="MFA_KEY" else "=\n") for k in ["DB_OWNER_PASSWORD","DB_APP_PASSWORD","MFA_KEY"]))
+          PY
+      - run: docker compose config --quiet
+      - run: docker compose up -d --build --wait --wait-timeout 180
+      - run: docker compose exec -T nginx cat /tls/localhost.crt > /tmp/mesa-local.crt && curl --fail --silent --cacert /tmp/mesa-local.crt https://localhost:8443/health
+      - name: Verify no database port and persisted data
+        run: |
+          test -z "$(docker compose port db 5432 2>/dev/null || true)"
+          docker compose exec -T db psql -U mesa_owner -d mesa -Atc 'SELECT count(*) FROM roles' | grep '^4$'
+          docker compose up -d --force-recreate db --wait
+          docker compose exec -T db psql -U mesa_owner -d mesa -Atc 'SELECT count(*) FROM roles' | grep '^4$'
+      - uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: mesa-etapa1-app:stage1
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+      - if: always()
+        run: docker compose down -v
