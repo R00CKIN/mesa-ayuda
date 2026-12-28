@@ -44,7 +44,9 @@ jobs:
           Path(".env").write_text("".join(key + "=" + value + "\n" for key, value in values.items()))
           PY
       - run: docker compose config --quiet
-      - run: docker compose up -d --build --wait --wait-timeout 180
+      - name: Rebuild images with current base and no cache
+        run: docker compose build --pull --no-cache
+      - run: docker compose up -d --no-build --wait --wait-timeout 180
       - run: docker compose exec -T nginx cat /tls/localhost.crt > /tmp/mesa-local.crt && curl --fail --silent --cacert /tmp/mesa-local.crt https://localhost:8443/health
       - name: Verify no database port and persisted data
         shell: bash
